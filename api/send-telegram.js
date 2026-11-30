@@ -1,5 +1,3 @@
-const MAX = 750;
-
 module.exports = async (req, res) => {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -13,18 +11,14 @@ module.exports = async (req, res) => {
   if (typeof body === 'string') {
     try { body = JSON.parse(body); } catch { body = {}; }
   }
-  const message = String((body && body.message) || '').trim();
-  if (body && body.website) return res.status(200).json({ ok: true }); // honeypot
-  if (!message) return res.status(400).json({ ok: false, error: 'Message required' });
-  if (message.length > MAX) return res.status(400).json({ ok: false, error: `Max ${MAX} characters` });
+  body = body || {};
+  if (body.website) return res.status(200).json({ ok: true }); // honeypot
 
-  const phone = String((body && body.phone) || '').trim();
-  const email = String((body && body.email) || '').trim();
-  if (!phone && !email) return res.status(400).json({ ok: false, error: 'Contact number or email required' });
-  if (phone && !/^\+?[\d\s()-]{7,20}$/.test(phone)) return res.status(400).json({ ok: false, error: 'Invalid contact number' });
-  if (email && (email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return res.status(400).json({ ok: false, error: 'Invalid email' });
+  const email = String(body.email || '').trim();
+  if (!email || email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
+    return res.status(400).json({ ok: false, error: 'Valid email required' });
 
-  const text = `New message (Maia Duterte):\n\n${message}\n\nContact number: ${phone || '—'}\nEmail: ${email || '—'}`;
+  const text = `🌸 New join request — Maia Website\n\nEmail: ${email}`;
 
   try {
     const tg = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {

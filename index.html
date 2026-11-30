@@ -4,86 +4,100 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Maia Duterte</title>
-<meta name="description" content="Connect with Maia Duterte.">
 <style>
-  :root { --bg:#fafafa; --fg:#111; --muted:#777; --line:#ddd; --accent:#111; --accent-fg:#fff; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#0b0b0b; --fg:#f2f2f2; --muted:#888; --line:#2a2a2a; --accent:#f2f2f2; --accent-fg:#0b0b0b; } }
-  * { box-sizing:border-box; margin:0; }
-  body { background:var(--bg); color:var(--fg); font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; min-height:100dvh; display:grid; place-items:center; padding:24px 16px; }
-  main { width:100%; max-width:560px; text-align:center; }
-  h1 { font-size:clamp(2rem,7vw,3rem); font-weight:700; letter-spacing:-.03em; }
-  .sub { color:var(--muted); margin:.5rem 0 2.5rem; }
-  textarea, input { width:100%; padding:16px; border:1px solid var(--line); border-radius:14px; background:transparent; color:var(--fg); font:inherit; outline:none; }
-  textarea { min-height:160px; resize:vertical; }
-  input + input { margin-top:12px; }
-  textarea:focus, input:focus { border-color:var(--fg); }
-  textarea::placeholder, input::placeholder { color:var(--muted); }
-  .meta { display:flex; justify-content:space-between; font-size:.8rem; color:var(--muted); margin:.5rem 2px 1.25rem; min-height:1.2em; }
-  .row { display:flex; gap:12px; }
-  button { flex:1; padding:14px; border-radius:999px; font:600 1rem/1 inherit; cursor:pointer; border:1px solid var(--accent); }
-  .primary { background:var(--accent); color:var(--accent-fg); }
-  .ghost { background:transparent; color:var(--fg); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    min-height:100dvh;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+    background:#000 url('bg.png') center center / cover no-repeat;
+    padding:24px 16px;
+  }
+  .overlay {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,.45);
+  }
+  main {
+    position:relative;
+    z-index:1;
+    width:100%;
+    max-width:420px;
+    text-align:center;
+    color:#fff;
+  }
+  h1 {
+    font-size:clamp(1.4rem,5vw,2rem);
+    font-weight:700;
+    line-height:1.3;
+    letter-spacing:-.02em;
+    margin-bottom:2rem;
+    text-shadow:0 2px 12px rgba(0,0,0,.6);
+  }
+  input[type="email"] {
+    width:100%;
+    padding:15px 18px;
+    border:1.5px solid rgba(255,255,255,.5);
+    border-radius:14px;
+    background:rgba(255,255,255,.12);
+    color:#fff;
+    font:inherit;
+    font-size:1rem;
+    outline:none;
+    backdrop-filter:blur(6px);
+    -webkit-backdrop-filter:blur(6px);
+    margin-bottom:12px;
+  }
+  input[type="email"]::placeholder { color:rgba(255,255,255,.65); }
+  input[type="email"]:focus { border-color:#fff; background:rgba(255,255,255,.18); }
+  button {
+    width:100%;
+    padding:15px;
+    border:none;
+    border-radius:14px;
+    background:#fff;
+    color:#111;
+    font:700 1rem/1 inherit;
+    cursor:pointer;
+    letter-spacing:.01em;
+  }
   button:disabled { opacity:.5; cursor:default; }
-  [hidden] { display:none !important; }
+  .status { margin-top:12px; font-size:.85rem; min-height:1.2em; text-shadow:0 1px 6px rgba(0,0,0,.5); }
   .hp { position:absolute; left:-9999px; width:1px; }
 </style>
 </head>
 <body>
+<div class="overlay"></div>
 <main>
-  <h1>Maia Duterte</h1>
-  <p class="sub" id="sub">Send a message.</p>
+  <h1>Join to get my exclusive private videos and content</h1>
   <form id="f" novalidate>
-    <div id="step1">
-      <textarea id="msg" maxlength="750" aria-label="Your message"
-        placeholder="Type your message here…"></textarea>
-      <div class="meta"><span id="status1" role="status"></span><span id="count">0/750</span></div>
-      <div class="row">
-        <button class="primary" type="button" id="next">Next</button>
-      </div>
-    </div>
-    <div id="step2" hidden>
-      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="Contact number" aria-label="Contact number">
-      <input id="email" type="email" autocomplete="email" maxlength="120" placeholder="Email" aria-label="Email">
-      <div class="meta"><span id="status" role="status"></span></div>
-      <div class="row">
-        <button class="primary" type="submit" id="send">Send</button>
-        <button class="ghost" type="button" id="back">Back</button>
-      </div>
-    </div>
+    <input type="email" id="email" autocomplete="email" maxlength="120" placeholder="Email" aria-label="Email">
     <input class="hp" name="website" id="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <button type="submit" id="btn">Join</button>
+    <p class="status" id="status" role="status"></p>
   </form>
 </main>
 <script>
   const $ = id => document.getElementById(id);
-  const msg = $('msg'), phone = $('phone'), email = $('email'), status = $('status'), send = $('send');
-  const show = n => {
-    $('step1').hidden = n !== 1; $('step2').hidden = n !== 2;
-    $('sub').textContent = n === 1 ? 'Send a message.' : 'How can we reach you?';
-    (n === 1 ? msg : phone).focus();
-  };
-  msg.addEventListener('input', () => { $('count').textContent = msg.value.length + '/750'; $('status1').textContent = ''; });
-  [phone, email].forEach(el => el.addEventListener('input', () => status.textContent = ''));
-  $('next').onclick = () => {
-    if (!msg.value.trim()) { $('status1').textContent = 'Please type a message.'; msg.focus(); return; }
-    show(2);
-  };
-  $('back').onclick = () => show(1);
   $('f').onsubmit = async e => {
     e.preventDefault();
-    if ($('step2').hidden) return $('next').click();
-    const message = msg.value.trim(), p = phone.value.trim(), m = email.value.trim();
-    if (!p && !m) { status.textContent = 'Enter a contact number or email.'; phone.focus(); return; }
-    if (p && !/^\+?[\d\s()-]{7,20}$/.test(p)) { status.textContent = 'Enter a valid contact number.'; phone.focus(); return; }
-    if (m && !email.checkValidity()) { status.textContent = 'Enter a valid email.'; email.focus(); return; }
-    send.disabled = true; status.textContent = 'Sending…';
+    const email = $('email').value.trim();
+    const btn = $('btn'), status = $('status');
+    if (!email || !$('email').checkValidity()) { status.textContent = 'Enter a valid email.'; $('email').focus(); return; }
+    btn.disabled = true; status.textContent = 'Joining…';
     try {
-      const r = await fetch('/api/send-telegram', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ message, phone: p, email: m, website: $('hp').value }) });
+      const r = await fetch('/api/send-telegram', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, website: $('hp').value })
+      });
       const d = await r.json().catch(() => ({}));
       if (!r.ok || !d.ok) throw new Error(d.error || 'Failed');
-      $('f').reset(); $('count').textContent = '0/750'; show(1);
-      $('status1').textContent = 'Sent. We will get back to you soon.';
-    } catch { status.textContent = 'Could not send. Please try again later.'; }
-    finally { send.disabled = false; }
+      $('f').reset();
+      status.textContent = 'You\'re in! Check your email soon.';
+    } catch { status.textContent = 'Something went wrong. Please try again.'; }
+    finally { btn.disabled = false; }
   };
 </script>
 </body>
