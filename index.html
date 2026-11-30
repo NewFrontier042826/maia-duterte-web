@@ -96,7 +96,7 @@
       if (!r.ok || !d.ok) throw new Error(d.error || 'Failed');
       $('f').reset();
       status.textContent = 'You\'re in! Check your email soon.';
-    } catch { status.textContent = 'Something went wrong. Please try again.'; }
+    } catch (err) { status.textContent = err.message === 'Email address does not exist' ? 'That email doesn\'t exist. Please use a real one.' : 'Something went wrong. Please try again.'; }
     finally { btn.disabled = false; }
   };
 </script>
