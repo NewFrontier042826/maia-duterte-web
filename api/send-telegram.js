@@ -26,7 +26,11 @@ module.exports = async (req, res) => {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ chat_id: chatId, text }),
     });
-    if (!tg.ok) return res.status(502).json({ ok: false, error: 'Delivery failed' });
+    if (!tg.ok) {
+      const detail = (await tg.json().catch(() => ({}))).description || `HTTP ${tg.status}`;
+      console.error('Telegram error:', detail);
+      return res.status(502).json({ ok: false, error: 'Delivery failed', detail });
+    }
     return res.status(200).json({ ok: true });
   } catch {
     return res.status(502).json({ ok: false, error: 'Delivery failed' });
