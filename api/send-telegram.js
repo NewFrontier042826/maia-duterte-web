@@ -18,17 +18,6 @@ module.exports = async (req, res) => {
   if (!email || email.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))
     return res.status(400).json({ ok: false, error: 'Valid email required' });
 
-  // verify mailbox exists
-  try {
-    const check = await fetch(`https://api.eva.pingutil.com/email?email=${encodeURIComponent(email)}`, { signal: AbortSignal.timeout(5000) });
-    if (check.ok) {
-      const ev = await check.json();
-      // deliverable=false means the mailbox doesn't exist
-      if (ev && ev.data && ev.data.deliverable === false)
-        return res.status(400).json({ ok: false, error: 'Email address does not exist' });
-    }
-  } catch { /* if validation times out, let it through */ }
-
   const text = `🌸 New join request — Maia Website\n\nEmail: ${email}`;
 
   try {
