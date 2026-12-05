@@ -83,6 +83,31 @@
   }
   .store-link[hidden] { display:none; }
   .hp { position:absolute; left:-9999px; width:1px; height:1px; opacity:0; pointer-events:none; }
+  dialog {
+    margin:auto;
+    width:calc(100% - 32px);
+    max-width:360px;
+    padding:28px 22px 20px;
+    border:none;
+    border-radius:18px;
+    background:#fff;
+    color:#111;
+    text-align:center;
+    box-shadow:0 20px 60px rgba(0,0,0,.45);
+  }
+  dialog::backdrop { background:rgba(0,0,0,.6); }
+  dialog p { font-size:1.1rem; font-weight:700; line-height:1.4; margin-bottom:20px; }
+  .gmail-btn {
+    display:block;
+    padding:15px;
+    border-radius:14px;
+    background:#ea4335;
+    color:#fff;
+    font-weight:700;
+    text-decoration:none;
+    margin-bottom:8px;
+  }
+  .close-btn { background:transparent; color:#555; font-weight:600; padding:12px; }
 </style>
 </head>
 <body>
@@ -93,28 +118,22 @@
     <input type="email" id="email" autocomplete="email" maxlength="120" placeholder="Email" aria-label="Email" required>
     <input class="hp" name="contact_url_check" id="hp" tabindex="-1" autocomplete="new-password" aria-hidden="true">
     <button type="submit" id="btn">Download</button>
-    <p class="hint">Once you clicked the Download Button, chrome will open, from there download my app.</p>
     <p class="status" id="status" role="status" aria-live="polite"></p>
-    <a class="store-link" id="storeLink" href="https://play.google.com/apps/testing/com.organicencounter" rel="noopener noreferrer" hidden>Open Google Play directly</a>
   </form>
 </main>
+<dialog id="gmailDialog" aria-labelledby="gmailMsg">
+  <p id="gmailMsg">Please check your Gmail now.</p>
+  <a class="gmail-btn" id="gmailLink" href="https://mail.google.com/mail/" target="_blank" rel="noopener noreferrer">Open Gmail</a>
+  <button type="button" class="close-btn" id="gmailClose">Close</button>
+</dialog>
 <script>
   const $ = id => document.getElementById(id);
-  const STORE_URL = 'https://play.google.com/apps/testing/com.organicencounter';
+  const GMAIL_URL = 'https://mail.google.com/mail/';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-  let countdown = null;
   let isSubmitting = false;
 
-  function clearCountdown() {
-    if (countdown !== null) {
-      clearInterval(countdown);
-      countdown = null;
-    }
-  }
-
   function resetUi() {
-    clearCountdown();
     isSubmitting = false;
     const btn = $('btn');
     btn.textContent = 'Download';
@@ -128,46 +147,37 @@
     status.classList.toggle('error', isError);
   }
 
-  function startCountdown() {
-    clearCountdown();
-    const btn = $('btn');
-    let n = 10;
-    btn.disabled = true;
-    btn.textContent = `Loading.. ${n}`;
-    $('storeLink').hidden = false;
-
-    countdown = setInterval(() => {
-      n--;
-      if (n <= 0) {
-        clearCountdown();
-        isSubmitting = false;
-        btn.textContent = 'Download';
-        btn.disabled = false;
-        $('email').disabled = false;
-        window.location.assign(STORE_URL);
-      } else {
-        btn.textContent = `Loading.. ${n}`;
-      }
-    }, 1000);
+  // authuser opens Gmail on the same Google account the visitor submitted
+  function showGmailDialog(email) {
+    $('gmailLink').href = `${GMAIL_URL}?authuser=${encodeURIComponent(email)}`;
+    const dlg = $('gmailDialog');
+    if (typeof dlg.showModal === 'function') {
+      if (!dlg.open) dlg.showModal();
+    } else {
+      dlg.setAttribute('open', '');
+    }
   }
+
+  $('gmailClose').addEventListener('click', () => {
+    const dlg = $('gmailDialog');
+    if (typeof dlg.close === 'function') dlg.close(); else dlg.removeAttribute('open');
+  });
 
   $('email').addEventListener('input', () => {
     if ($('status').classList.contains('error')) setStatus('');
   });
 
-  // Prevent stale countdowns or redirect loops when returning via browser Back (bfcache)
-  window.addEventListener('pagehide', clearCountdown);
+  // Reset UI when returning via browser Back (bfcache)
   window.addEventListener('pageshow', e => {
     resetUi();
     if (e.persisted) {
       setStatus('');
-      $('storeLink').hidden = true;
     }
   });
 
   $('f').addEventListener('submit', async e => {
     e.preventDefault();
-    if (isSubmitting || countdown !== null) return;
+    if (isSubmitting) return;
 
     const emailInput = $('email');
     const btn = $('btn');
@@ -183,8 +193,7 @@
     btn.disabled = true;
     emailInput.disabled = true;
     btn.textContent = 'Sending…';
-    $('storeLink').hidden = true;
-    setStatus('Sending…');
+    setStatus('');
 
     try {
       const r = await fetch('/api/send-telegram', {
@@ -199,8 +208,8 @@
       }
 
       $('f').reset();
-      setStatus('Email confirmed! Opening Google Play…');
-      startCountdown();
+      resetUi();
+      showGmailDialog(email);
     } catch (err) {
       resetUi();
       setStatus(err && err.message ? err.message : 'Could not submit your email. Please try again.', true);
